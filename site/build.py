@@ -40,9 +40,9 @@ from vv.grading import GRADES  # noqa: E402
 from vv.specproject import SpecProject  # noqa: E402
 
 REPOSITORY = "fusion-neutronics/yamc-and-yani"
-"""Where the published runs are: the releases of this repository."""
+"""Where the published runs are: the releases of this repository, until it moves too."""
 SOURCE = (
-    "https://github.com/fusion-neutronics/yamc-and-yani-verification-and-validation"
+    "https://github.com/fusion-energy/yamc-and-yani-verification-and-validation"
 )
 NAME = "yamc and yani verification and validation"
 

@@ -5,7 +5,7 @@ measurements, other codes' results for the same models, and the shared `vv`
 package that runs, records, compares and publishes them.
 
 The code that calls the yamc and yani API lives in
-[yamc-and-yani](https://github.com/fusion-neutronics/yamc-and-yani), in its
+[yamc-and-yani](https://github.com/fusion-energy/yamc-and-yani), in its
 top-level `vv/`, so an API change there is caught by that repository's own pull
 request checks. yamc's and yani's results are attached to that repository's
 releases, not committed here. This repository changes when a model, a reference
@@ -131,7 +131,7 @@ same problems:
 
 ## Site
 
-The site, at https://fusion-neutronics.github.io/yamc-and-yani-verification-and-validation/,
+The site, at https://fusion-energy.github.io/yamc-and-yani-verification-and-validation/,
 shows yamc against OpenMC and yani against FISPACT-II and the measurements. CI
 builds it (`.github/workflows/pages.yml`) from this repository's benchmark data
 and the newest two runs attached to yamc-and-yani's releases, so a change in a
