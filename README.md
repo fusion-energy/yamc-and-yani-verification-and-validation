@@ -24,6 +24,8 @@ reference-codes/
   transport/<family>/<model>/  no measurement: OpenMC results to compare yamc with
 runners/                       builds each spec in OpenMC, and the OpenMC project
                                vv.toml names
+  material_reference.py        writes what OpenMC makes of yamc's bundled materials,
+                               for yamc's own tests
 site/                          builds the site (python site/build.py)
 packages/vv/                   the shared package (records, specs, vv plan/run/publish,
                                release check, site assets)
