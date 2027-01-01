@@ -43,11 +43,11 @@ jobs:
       - uses: mamba-org/setup-micromamba@v2
         with:
           environment-name: openmc
-          create-args: python=3.12 openmc pytest
+          create-args: python=3.12 openmc pytest pip
           cache-environment: true
 
       - name: Install the vv package
-        run: pip install ./packages/vv
+        run: pip install ./packages/vv "openmc-plasma-source @ git+https://github.com/fusion-energy/openmc-plasma-source@35a16d6b1b8d9b363d88b0f6610d5caade490405"
 
       # Builds every spec's model without running it, so no nuclear data.
       - name: Run the builder's tests

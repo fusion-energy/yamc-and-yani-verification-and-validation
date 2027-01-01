@@ -86,6 +86,25 @@ def test_tokamak_ring_source_and_a_tally_per_component():
     assert model.geometry.get_all_cells()[cell].fill is None
 
 
+def test_plasma_sources():
+    """A tokamak and a stellarator plasma, as OpenMC's own sources, of strength 1"""
+    pytest.importorskip("openmc_plasma_source")
+    _, model, tallies = _build("neutron/tokamak-plasma", None)
+    (source,) = model.settings.source
+    assert isinstance(source, openmc.TokamakSource) and source.strength == 1.0
+    assert (source.major_radius, source.minor_radius, source.shafranov_shift) == (290.0, 130.0, 15.0)
+    # The pedestal is one of the radii, and the hottest plasma is in the middle
+    assert 0.8 in source.r_over_a and source.emission_density.argmax() == 0
+    assert [name for name, _ in tallies] == ["central_column", "firstwall_top", "firstwall_middle",
+                                             "firstwall_bottom", "blanket", "inner_vessel"]
+    if not hasattr(openmc, "StellaratorSource"):
+        pytest.skip("OpenMC has no StellaratorSource before 0.16.1")
+    _, model, _ = _build("neutron/stellarator-plasma", None)
+    (source,) = model.settings.source
+    assert isinstance(source, openmc.StellaratorSource) and source.strength == 1.0
+    assert source.num_field_periods == 5
+
+
 def test_slab_beam_and_mass_fractions():
     s = spec.load(ROOT / "reference-codes/transport/neutron/multimaterial-slab/spec.toml")
     model, _ = openmc_runner.build(s.problem("endf-b8.1"))

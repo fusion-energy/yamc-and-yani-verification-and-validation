@@ -28,6 +28,9 @@ from vv.specproject import SpecProject
 ROOT = Path(__file__).resolve().parents[1]
 WHEELS = "https://shimwell.github.io/wheels"
 """The index the OpenMC wheels are installed from."""
+PLASMA_SOURCE = ("openmc-plasma-source @ git+https://github.com/fusion-energy/openmc-plasma-source"
+                 "@35a16d6b1b8d9b363d88b0f6610d5caade490405")
+"""What a spec's plasma is made into an OpenMC source with."""
 
 
 def _same(reported, wanted: str) -> bool:
@@ -65,7 +68,8 @@ class OpenMCProject(SpecProject):
         return vv.Code(
             spec=f"openmc=={wanted}", name="openmc", build_seconds=300.0,
             environment=functools.partial(environments.ensure, key,
-                                          [f"openmc=={wanted}", "openmc_data", "tomli; python_version < '3.11'"],
+                                          [f"openmc=={wanted}", "openmc_data", PLASMA_SOURCE,
+                                           "tomli; python_version < '3.11'"],
                                           ["--extra-index-url", WHEELS], functools.partial(_check, wanted)),
             is_ready=functools.partial(environments.is_ready, key),
         )

@@ -1,0 +1,105 @@
+schema = 1
+title = "Neutron stellarator plasma"
+summary = """
+The neutrons of a deuterium and tritium plasma in the shape of a stellarator, an
+ellipse that turns once in five field periods, with the densities and temperatures
+of the tokamak plasma model. Around it are a tungsten first wall and a lithium
+orthosilicate breeder blanket with a rectangular cross section. Tests the plasma
+source along with the transport, through the neutron flux spectrum in six
+components, of which four are parts of the first wall.
+"""
+libraries = ["endf-b8.1"]
+items = { kind = "cell" }
+transport = ["neutron"]
+
+[run]
+batches = 5
+seed = 1
+particles = { "endf-b8.1" = 2_000_000 }
+
+[surfaces]
+bore = { kind = "cylinder", axis = "z", radius = 270.0, boundary = "vacuum" }
+wall_in_back = { kind = "cylinder", axis = "z", radius = 325.0 }
+wall_in = { kind = "cylinder", axis = "z", radius = 330.0 }
+wall_out = { kind = "cylinder", axis = "z", radius = 670.0 }
+wall_out_back = { kind = "cylinder", axis = "z", radius = 675.0 }
+outside = { kind = "cylinder", axis = "z", radius = 730.0, boundary = "vacuum" }
+floor_bottom = { kind = "plane", axis = "z", offset = -230.0, boundary = "vacuum" }
+floor_back = { kind = "plane", axis = "z", offset = -175.0 }
+floor = { kind = "plane", axis = "z", offset = -170.0 }
+ceiling = { kind = "plane", axis = "z", offset = 170.0 }
+ceiling_back = { kind = "plane", axis = "z", offset = 175.0 }
+ceiling_top = { kind = "plane", axis = "z", offset = 230.0, boundary = "vacuum" }
+
+[materials.tungsten]
+composition = { W = 1.0 }
+density = 19.3
+temperature = 294.0
+
+[materials.breeder]
+composition = { Li6 = 2.4, Li7 = 1.6, Si = 1.0, O = 4.0 }
+density = 2.4
+temperature = 294.0
+
+# Void cells have no material.
+[cells]
+inner_vessel = { region = "+wall_in & -wall_out & +floor & -ceiling" }
+firstwall_inboard = { region = "+wall_in_back & -wall_in & +floor_back & -ceiling_back", material = "tungsten" }
+firstwall_outboard = { region = "+wall_out & -wall_out_back & +floor_back & -ceiling_back", material = "tungsten" }
+firstwall_top = { region = "+wall_in & -wall_out & +ceiling & -ceiling_back", material = "tungsten" }
+firstwall_bottom = { region = "+wall_in & -wall_out & +floor_back & -floor", material = "tungsten" }
+blanket = { region = "+bore & -outside & +floor_bottom & -ceiling_top & (-wall_in_back | +wall_out_back | -floor_back | +ceiling_back)", material = "breeder" }
+
+[source]
+particle = "neutron"
+
+# Half axes of 134.2 and 74.5 cm
+[source.plasma]
+shape = { kind = "stellarator", num_field_periods = 5, r_modes = [[0, 0, 0], [1, 1, 0], [1, 1, 1], [1, -1, -1]], r_lmn = [500.0, 104.350, 29.814, 29.814], z_modes = [[1, -1, 0], [1, -1, 1], [1, 1, -1]], z_lmn = [104.350, -29.814, 29.814] }
+mode = "H"
+pedestal_rho = 0.8
+ion_density = { centre = 1.09e20, peaking_factor = 1.0, pedestal = 1.09e20, separatrix = 3.0e19 }
+ion_temperature = { centre = 45.9e3, peaking_factor = 8.06, beta = 6.0, pedestal = 6.09e3, separatrix = 0.1e3 }
+fuel = { D = 0.5, T = 0.5 }
+
+[[tallies]]
+name = "inner_vessel"
+cell = "inner_vessel"
+particles = ["neutron"]
+scores = ["flux"]
+group_structure = "VITAMIN-J-175"
+
+[[tallies]]
+name = "firstwall_inboard"
+cell = "firstwall_inboard"
+particles = ["neutron"]
+scores = ["flux"]
+group_structure = "VITAMIN-J-175"
+
+[[tallies]]
+name = "firstwall_outboard"
+cell = "firstwall_outboard"
+particles = ["neutron"]
+scores = ["flux"]
+group_structure = "VITAMIN-J-175"
+
+[[tallies]]
+name = "firstwall_top"
+cell = "firstwall_top"
+particles = ["neutron"]
+scores = ["flux"]
+group_structure = "VITAMIN-J-175"
+
+[[tallies]]
+name = "firstwall_bottom"
+cell = "firstwall_bottom"
+particles = ["neutron"]
+scores = ["flux"]
+group_structure = "VITAMIN-J-175"
+
+[[tallies]]
+name = "blanket"
+cell = "blanket"
+particles = ["neutron"]
+scores = ["flux"]
+group_structure = "VITAMIN-J-175"

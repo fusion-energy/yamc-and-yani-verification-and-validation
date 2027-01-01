@@ -1,0 +1,103 @@
+schema = 1
+title = "Neutron tokamak plasma"
+summary = """
+The neutrons of a deuterium and tritium plasma in H mode, from its densities and
+temperatures: D-T, D-D and T-T neutrons, each with the energies of the temperature
+where they start. Around it are a Eurofer central column, a tungsten first wall and
+a lithium orthosilicate breeder blanket. Tests the plasma source along with the
+transport, through the neutron flux spectrum in six components, of which three are
+parts of the first wall at different heights.
+"""
+libraries = ["endf-b8.1"]
+items = { kind = "cell" }
+transport = ["neutron"]
+
+[run]
+batches = 5
+seed = 1
+particles = { "endf-b8.1" = 2_000_000 }
+
+[surfaces]
+central_column = { kind = "cylinder", axis = "z", radius = 100.0 }
+inner = { kind = "sphere", radius = 480.0 }
+middle = { kind = "sphere", radius = 500.0 }
+outer = { kind = "sphere", radius = 600.0, boundary = "vacuum" }
+top = { kind = "plane", axis = "z", offset = 200.0 }
+bottom = { kind = "plane", axis = "z", offset = -200.0 }
+
+[materials.tungsten]
+composition = { W = 1.0 }
+density = 19.3
+temperature = 294.0
+
+[materials.breeder]
+composition = { Li6 = 2.4, Li7 = 1.6, Si = 1.0, O = 4.0 }
+density = 2.4
+temperature = 294.0
+
+[materials.eurofer]
+composition = { Fe = 0.885, Cr = 0.094, W = 0.003, Mn = 0.004, C = 0.014 }
+density = 7.8
+temperature = 294.0
+
+# Void cells have no material.
+[cells]
+central_column = { region = "-central_column & -outer", material = "eurofer" }
+firstwall_top = { region = "-middle & +inner & +central_column & +top", material = "tungsten" }
+firstwall_middle = { region = "-middle & +inner & +central_column & -top & +bottom", material = "tungsten" }
+firstwall_bottom = { region = "-middle & +inner & +central_column & -bottom", material = "tungsten" }
+blanket = { region = "+middle & -outer & +central_column", material = "breeder" }
+inner_vessel = { region = "+central_column & -inner" }
+
+[source]
+particle = "neutron"
+
+[source.plasma]
+shape = { kind = "tokamak", major_radius = 290.0, minor_radius = 130.0, elongation = 1.6, triangularity = 0.3, shafranov_shift = 15.0 }
+mode = "H"
+pedestal_rho = 0.8
+ion_density = { centre = 1.09e20, peaking_factor = 1.0, pedestal = 1.09e20, separatrix = 3.0e19 }
+ion_temperature = { centre = 45.9e3, peaking_factor = 8.06, beta = 6.0, pedestal = 6.09e3, separatrix = 0.1e3 }
+fuel = { D = 0.5, T = 0.5 }
+
+[[tallies]]
+name = "central_column"
+cell = "central_column"
+particles = ["neutron"]
+scores = ["flux"]
+group_structure = "VITAMIN-J-175"
+
+[[tallies]]
+name = "firstwall_top"
+cell = "firstwall_top"
+particles = ["neutron"]
+scores = ["flux"]
+group_structure = "VITAMIN-J-175"
+
+[[tallies]]
+name = "firstwall_middle"
+cell = "firstwall_middle"
+particles = ["neutron"]
+scores = ["flux"]
+group_structure = "VITAMIN-J-175"
+
+[[tallies]]
+name = "firstwall_bottom"
+cell = "firstwall_bottom"
+particles = ["neutron"]
+scores = ["flux"]
+group_structure = "VITAMIN-J-175"
+
+[[tallies]]
+name = "blanket"
+cell = "blanket"
+particles = ["neutron"]
+scores = ["flux"]
+group_structure = "VITAMIN-J-175"
+
+[[tallies]]
+name = "inner_vessel"
+cell = "inner_vessel"
+particles = ["neutron"]
+scores = ["flux"]
+group_structure = "VITAMIN-J-175"
