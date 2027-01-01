@@ -28,8 +28,7 @@ from vv.specproject import SpecProject
 ROOT = Path(__file__).resolve().parents[1]
 WHEELS = "https://shimwell.github.io/wheels"
 """The index the OpenMC wheels are installed from."""
-PLASMA_SOURCE = ("openmc-plasma-source @ git+https://github.com/fusion-energy/openmc-plasma-source"
-                 "@35a16d6b1b8d9b363d88b0f6610d5caade490405")
+PLASMA_SOURCE = "openmc-plasma-source>=0.12.1"
 """What a spec's plasma is made into an OpenMC source with."""
 
 
