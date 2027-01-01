@@ -33,7 +33,9 @@ A spec file holds::
                                       ring = {radius, z} (about the z axis);
                                       direction = "isotropic" or [u, v, w];
                                       energies (discrete) or energy_bins
-                                      (histogram), with probabilities; strength
+                                      (histogram), with probabilities; strength.
+                                      Or plasma, for neutrons of a fusion plasma,
+                                      in place of all of these but strength
     [[tallies]]                       name, cell or surface, particles, scores,
                                       reactions, energy bins
     [depletion]                       material, volume, timesteps, and either
@@ -67,6 +69,20 @@ parsed region with each code's own operations.
 Several sources (``[[source]]``) are sampled in proportion to their
 ``strength`` (default 1), and results are per unit strength: with a neutron
 source of strength 1 and its gammas at 0.0862, they are per source neutron.
+
+A ``[source.plasma]`` has the neutrons that a deuterium and tritium plasma makes
+at its densities and temperatures::
+
+    shape = a tokamak {kind = "tokamak", major_radius, minor_radius, elongation,
+            triangularity, shafranov_shift}, or a stellarator {kind = "stellarator",
+            num_field_periods, r_modes, r_lmn, z_modes, z_lmn} with the
+            Fourier-Zernike series of R and Z, each mode being [l, m, n] and a
+            negative m or n a sine, as in DESC
+    mode = "L" | "H" | "A"
+    pedestal_rho = the normalised radius of the pedestal
+    ion_density = {centre, peaking_factor, pedestal, separatrix} in m^-3
+    ion_temperature = {centre, peaking_factor, beta, pedestal, separatrix} in eV
+    fuel = {D, T} atom fractions
 
 A tally gives one result per score, summed over its ``particles`` and over its
 cell, and per energy group when it has ``group_structure`` or ``energy_bins``.
@@ -157,15 +173,28 @@ class Cell:
 
 
 @dataclass(frozen=True)
+class Plasma:
+    """The plasma of a source, as the module docstring describes it."""
+
+    shape: dict
+    mode: str
+    pedestal_rho: float
+    ion_density: dict
+    ion_temperature: dict
+    fuel: dict
+
+
+@dataclass(frozen=True)
 class Source:
     particle: str
-    energies: tuple[float, ...]  # discrete lines, or a histogram's edges
-    probabilities: tuple[float, ...]  # per line, or per histogram bin
+    energies: tuple[float, ...] = ()  # discrete lines, or a histogram's edges
+    probabilities: tuple[float, ...] = ()  # per line, or per histogram bin
     histogram: bool = False
     strength: float = 1.0
     position: tuple[float, float, float] | None = None  # a point, or
     ring: tuple[float, float] | None = None  # (radius, z): a ring about the z axis
     direction: tuple[float, float, float] | None = None  # None: isotropic
+    plasma: Plasma | None = None  # where the neutrons start, and their energies
 
 
 @dataclass(frozen=True)
@@ -232,7 +261,12 @@ class Problem:
 
     def settings(self) -> dict:
         """Everything that defines the run, for the record's settings fingerprint."""
-        return asdict(self)
+        settings = asdict(self)
+        for source in settings["sources"]:
+            # Left out, so that the settings of other sources are those of older records
+            if source["plasma"] is None:
+                del source["plasma"]
+        return settings
 
     def tally_scores(self, tally: Tally, reaction_mts=()) -> list[str]:
         """The tally's scores, with the item's reaction MTs added where it asks for them."""
@@ -467,7 +501,49 @@ def _depletion(t: dict, materials: dict, fluxes: dict | None = None, where: str 
     return d
 
 
+_SHAPE_KEYS = {
+    "tokamak": {"major_radius", "minor_radius", "elongation", "triangularity", "shafranov_shift"},
+    "stellarator": {"num_field_periods", "r_modes", "r_lmn", "z_modes", "z_lmn"},
+}
+
+
+def _plasma(s: dict, where: str) -> Plasma:
+    def table(name: str, keys: set) -> dict:
+        t = _only(_need(s, name, where), keys, f"{where}.{name}")
+        return {k: float(_need(t, k, f"{where}.{name}")) for k in sorted(keys)}
+
+    _only(s, {"shape", "mode", "pedestal_rho", "ion_density", "ion_temperature", "fuel"}, where)
+    shape = dict(_need(s, "shape", where))
+    kind = _one_of(_need(shape, "kind", f"{where}.shape"), _SHAPE_KEYS, f"{where}.shape.kind")
+    keys = _SHAPE_KEYS[kind]
+    _only(shape, {"kind"} | keys, f"{where}.shape")
+    shape = {"kind": kind, **{k: _need(shape, k, f"{where}.shape") for k in sorted(keys)}}
+    for x in "rz" if kind == "stellarator" else "":
+        if len(shape[f"{x}_modes"]) != len(shape[f"{x}_lmn"]):
+            raise SpecError(f"{where}.shape: one {x}_lmn for each of {x}_modes")
+    profile = {"centre", "peaking_factor", "pedestal", "separatrix"}
+    plasma = Plasma(
+        shape=shape, mode=_one_of(_need(s, "mode", where), ("L", "H", "A"), f"{where}.mode"),
+        pedestal_rho=float(_need(s, "pedestal_rho", where)), ion_density=table("ion_density", profile),
+        ion_temperature=table("ion_temperature", profile | {"beta"}), fuel=table("fuel", {"D", "T"}),
+    )
+    if abs(sum(plasma.fuel.values()) - 1.0) > 1e-9:
+        raise SpecError(f"{where}.fuel: the fractions must sum to 1")
+    return plasma
+
+
 def _source(s: dict, transport: tuple, where: str = "source") -> Source:
+    if "plasma" in s:
+        _only(s, {"particle", "plasma", "strength"}, where)
+        if s.get("particle") != "neutron":
+            raise SpecError(f"{where}: a plasma is a source of neutrons")
+        source = Source(
+            particle=_one_of("neutron", transport, f"{where}.particle"), strength=float(s.get("strength", 1.0)),
+            plasma=_plasma(s["plasma"], f"{where}.plasma"),
+        )
+        if source.strength <= 0:
+            raise SpecError(f"{where}.strength must be positive")
+        return source
     _only(s, {"particle", "position", "ring", "direction", "energies", "energy_bins", "probabilities", "strength"},
           where)
     if ("position" in s) == ("ring" in s):

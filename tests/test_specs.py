@@ -53,6 +53,41 @@ def test_fixed_model_runs_once_and_files_each_tallied_cell():
         spec.load(ROOT / "reference-codes/transport/neutron/sphere/spec.toml").problem("endf-b8.1")
 
 
+PLASMA = (ROOT / "reference-codes/transport/neutron/tokamak-plasma/spec.toml").read_text()
+
+
+def test_plasma_source():
+    s = spec.load(ROOT / "reference-codes/transport/neutron/tokamak-plasma/spec.toml")
+    (source,) = s.problem("endf-b8.1").sources
+    assert source.plasma.shape["kind"] == "tokamak" and source.plasma.fuel == {"D": 0.5, "T": 0.5}
+    assert source.plasma.ion_temperature["beta"] == 6.0 and source.energies == () and source.strength == 1.0
+    assert s.problem("endf-b8.1").settings()["sources"][0]["plasma"]["mode"] == "H"
+    stellarator = spec.load(ROOT / "reference-codes/transport/neutron/stellarator-plasma/spec.toml")
+    shape = stellarator.problem("endf-b8.1").sources[0].plasma.shape
+    assert shape["num_field_periods"] == 5 and len(shape["r_modes"]) == len(shape["r_lmn"]) == 4
+
+
+def test_other_sources_keep_the_settings_they_had():
+    """Without a plasma a source has no such setting, as older records do not"""
+    problem = spec.load(ROOT / "reference-codes/transport/neutron/tokamak/spec.toml").problem("endf-b8.1")
+    assert "plasma" not in problem.settings()["sources"][0]
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ("T = 0.5", "T = 0.4", "sum to 1"),
+    ('kind = "tokamak"', 'kind = "mirror"', "mirror"),
+    ("elongation = 1.6, ", "", "elongation"),
+    ('mode = "H"', 'mode = "X"', "mode"),
+    ("beta = 6.0, ", "", "beta"),
+    ('[source]\nparticle = "neutron"', '[source]\nparticle = "neutron"\nposition = [0, 0, 0]', "position"),
+])
+def test_a_bad_plasma_is_refused(tmp_path, old, new, message):
+    assert PLASMA.count(old) == 1
+    (tmp_path / "spec.toml").write_text(PLASMA.replace(old, new))
+    with pytest.raises(spec.SpecError, match=message):
+        spec.load(tmp_path / "spec.toml")
+
+
 def test_beam_source():
     p = spec.load(ROOT / "reference-codes/transport/neutron/multimaterial-slab/spec.toml").problem("endf-b8.1")
     assert p.sources[0].position == (0.01, 0.0, 0.0) and p.sources[0].direction == (1.0, 0.0, 0.0)

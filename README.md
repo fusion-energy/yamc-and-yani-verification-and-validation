@@ -53,6 +53,12 @@ Each code has a builder that reads the same spec: OpenMC's is
 settings are the whole concrete problem, so two results are compared only when
 they solved the same one.
 
+A source is a point or a ring with given energies, or the neutrons of a fusion
+plasma (`[source.plasma]`), given by its shape, densities and temperatures. Each
+code then works out where its neutrons start and with which energies. Both have
+their physics from `fusion_neutron_utils`, yamc directly and OpenMC through
+`openmc-plasma-source`, but each samples the plasma with its own code.
+
 Every yamc model has a spec: the code-to-code transport and transmutation
 models under `reference-codes/transport/`, and the OKTAVIAN spheres under
 `experiments/transport/oktavian/`, one spec per sphere beside its measurement.

@@ -56,7 +56,33 @@ def _surface(s):
     return {"x": openmc.XPlane, "y": openmc.YPlane, "z": openmc.ZPlane}[s.axis](s.offset, **kw)
 
 
-def _source(src) -> openmc.IndependentSource:
+def _plasma_source(src) -> openmc.SourceBase:
+    """OpenMC's own tokamak or stellarator source, with the plasma's neutrons from
+    openmc-plasma-source."""
+    import openmc_plasma_source
+
+    plasma, shape = src.plasma, dict(src.plasma.shape)
+    arguments = {
+        "mode": plasma.mode, "fuel": plasma.fuel,
+        **{f"ion_density_{k}": v for k, v in plasma.ion_density.items()},
+        **{f"ion_temperature_{k}": v for k, v in plasma.ion_temperature.items()},
+    }
+    if shape.pop("kind") == "tokamak":
+        source = openmc_plasma_source.tokamak_source(
+            shafranov_factor=shape.pop("shafranov_shift"), **shape,
+            pedestal_radius=plasma.pedestal_rho * shape["minor_radius"], **arguments,
+        ).source
+    else:
+        source = openmc_plasma_source.stellarator_source(
+            openmc_plasma_source.StellaratorShape(**shape), pedestal_rho=plasma.pedestal_rho, **arguments,
+        ).source
+    source.strength = src.strength
+    return source
+
+
+def _source(src) -> openmc.SourceBase:
+    if src.plasma:
+        return _plasma_source(src)
     if src.ring:
         radius, z = src.ring
         space = openmc.stats.CylindricalIndependent(
